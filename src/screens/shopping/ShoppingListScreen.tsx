@@ -14,7 +14,7 @@ import { useRoute, useNavigation, useFocusEffect } from '@react-navigation/nativ
 import type { RouteProp } from '@react-navigation/native';
 
 import type { ShoppingListItem, MenuPlan, Recipe } from '../../models/types';
-import { ShoppingItem, ShoppingRow, EmptyState, SortControl, type SortDirection } from '../../components';
+import { ShoppingItem, ShoppingRow, ShoppingTableHeader, EmptyState, SortControl, type SortDirection } from '../../components';
 import { useTheme } from '../../context/ThemeContext';
 import type { ThemeColors } from '../../constants/theme';
 import { MULTI_COLUMN_BREAKPOINT } from '../../components/ResponsiveLayout';
@@ -41,7 +41,7 @@ export function ShoppingListScreen() {
   const navigation = useNavigation();
   
   const { activePlan, loadPlan, loadPlans } = usePlanning();
-  const { shoppingList, loading, editQuantity, removeItem, regenerate, loadByPlanId, generate, confirmPantryQuantity } = useShoppingList();
+  const { shoppingList, loading, editQuantity, regenerate, loadByPlanId, generate, confirmPantryQuantity } = useShoppingList();
   const { recipes } = useRecipes();
 
   const [reviewedItems, setReviewedItems] = useState<Record<string, PantryReview>>({});
@@ -187,10 +187,12 @@ export function ShoppingListScreen() {
     await confirmPantryQuantity(shoppingList.id, ingredientId, availableQuantity);
   }, [shoppingList, confirmPantryQuantity]);
 
-  const handleDeleteItem = useCallback(async (itemId: string) => {
+  // "I don't need it": reviewed with nothing to buy, so it sits in Revisados > Ya lo tengo en casa.
+  const handleNotNeeded = useCallback(async (item: ShoppingListItem) => {
     if (!shoppingList) return;
-    await removeItem(shoppingList.id, itemId);
-  }, [shoppingList, removeItem]);
+    setReview(item.ingredientId, 'confirmed');
+    await editQuantity(shoppingList.id, item.id, 0);
+  }, [shoppingList, editQuantity, setReview]);
 
   const handleGenerate = useCallback(async () => {
     if (!currentPlanId || isCustomList) return;
@@ -315,7 +317,7 @@ export function ShoppingListScreen() {
         onStatusChange={(newStatus) => setReview(item.ingredientId, newStatus)}
         onConfirmPantry={(available) => handleConfirmPantry(item.ingredientId, available)}
         onQuantityChange={(qty) => handleQuantityChange(item.id, qty)}
-        onDelete={() => handleDeleteItem(item.id)}
+        onDelete={() => handleNotNeeded(item)}
         onInfo={() => setIngredientInfo(item)}
       />
     );
@@ -323,16 +325,15 @@ export function ShoppingListScreen() {
       return (
         <ShoppingRow
           item={item}
-          pantryStatus={status}
-          onConfirmHave={() => {
-            setReview(item.ingredientId, 'confirmed');
-            handleConfirmPantry(item.ingredientId, item.pantryQuantityDeducted);
+          reviewed={status !== 'unknown'}
+          // Only the tick marks a line as reviewed (and moves it to "Revisados").
+          onConfirm={async (available, buyOverride) => {
+            setReview(item.ingredientId, available > 0 ? 'confirmed' : 'none');
+            const updated = await confirmPantryQuantity(shoppingList!.id, item.ingredientId, available);
+            const fresh = updated.items.find((i) => i.ingredientId === item.ingredientId);
+            if (buyOverride !== null && fresh) await editQuantity(updated.id, fresh.id, buyOverride);
           }}
-          onConfirmNone={() => {
-            setReview(item.ingredientId, 'none');
-            handleConfirmPantry(item.ingredientId, 0);
-          }}
-          renderEditor={card}
+          onInfo={() => setIngredientInfo(item)}
         />
       );
     }
@@ -460,6 +461,15 @@ export function ShoppingListScreen() {
               data={ingredientInfo ? getRecipesForIngredient(ingredientInfo.ingredientId) : []}
               keyExtractor={(r) => r.recipe.id}
               ListEmptyComponent={<Text style={{padding: 16, color: colors.textMuted}}>{t('shopping.notInAnyRecipe')}</Text>}
+              ListFooterComponent={ingredientInfo ? (
+                <TouchableOpacity
+                  style={styles.removeButton}
+                  onPress={() => { handleNotNeeded(ingredientInfo); setIngredientInfo(null); }}
+                  accessibilityRole="button"
+                >
+                  <Text style={styles.removeButtonText}>🚫 {t('shopping.notNeeded')}</Text>
+                </TouchableOpacity>
+              ) : null}
               renderItem={({ item }) => {
                 const infoUnit = ingredientInfo?.ingredient?.unit
                   ? (t(`units.${ingredientInfo.ingredient.unit}` as any) || ingredientInfo.ingredient.unit)
@@ -535,13 +545,22 @@ export function ShoppingListScreen() {
                 </Text>
               </View>
               
-              <View style={isWideViewport ? styles.gridContainer : undefined}>
-                {section.data.map(item => (
-                  <View key={item.id} style={isWideViewport ? styles.gridItem : undefined}>
-                    {renderShoppingItem({ item })}
-                  </View>
-                ))}
-              </View>
+              {viewMode === 'list' ? (
+                <View style={styles.table}>
+                  <ShoppingTableHeader />
+                  {section.data.map(item => (
+                    <View key={item.id}>{renderShoppingItem({ item })}</View>
+                  ))}
+                </View>
+              ) : (
+                <View style={isWideViewport ? styles.gridContainer : undefined}>
+                  {section.data.map(item => (
+                    <View key={item.id} style={isWideViewport ? styles.gridItem : undefined}>
+                      {renderShoppingItem({ item })}
+                    </View>
+                  ))}
+                </View>
+              )}
             </View>
           ))}
         </ScrollView>
@@ -588,6 +607,7 @@ const makeStyles = (colors: ThemeColors) => StyleSheet.create({
   modeButtonTextActive: { color: colors.surface },
   reviewedHeading: { fontSize: 18, fontWeight: '800', color: colors.text, paddingHorizontal: 16, paddingTop: 8, paddingBottom: 8 },
   
+  table: { width: '100%', maxWidth: 760 },
   gridContainer: { flexDirection: 'row', flexWrap: 'wrap', paddingHorizontal: 8, marginTop: 8 },
   gridItem: { width: '50%', padding: 8 },
   gridItemContainer: { backgroundColor: colors.surface, borderRadius: 12, borderWidth: 1, borderColor: colors.border, overflow: 'hidden', height: '100%' },
@@ -606,6 +626,8 @@ const makeStyles = (colors: ThemeColors) => StyleSheet.create({
   recipesHeader: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', padding: 16, borderBottomWidth: 1, borderBottomColor: colors.border },
   recipesTitle: { fontSize: 18, fontWeight: 'bold', color: colors.text },
   ingredientSubtitle: { fontSize: 14, color: colors.textMuted, marginTop: 2 },
+  removeButton: { margin: 16, paddingVertical: 12, borderRadius: 8, alignItems: 'center', backgroundColor: colors.dangerBg, borderWidth: 1, borderColor: colors.danger },
+  removeButtonText: { fontSize: 14, fontWeight: '700', color: colors.danger },
   recipesClose: { fontSize: 20, color: colors.textFaint, paddingHorizontal: 8 },
   recipeItem: { padding: 16, borderBottomWidth: 1, borderBottomColor: colors.border },
   recipeName: { fontSize: 16, fontWeight: '500', color: colors.text },

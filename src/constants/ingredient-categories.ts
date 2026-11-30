@@ -48,6 +48,15 @@ export function categoryPresentation(category: string): IngredientCategoryOption
 }
 
 /**
+ * Display name to group by: word-order variants of the same category
+ * ("Huevos y lácteos") map to the built-in name ("Lácteos y huevos").
+ */
+export function canonicalCategoryName(category: string): string {
+  const key = categoryKey(category);
+  return DEFAULT_INGREDIENT_CATEGORIES.find((option) => categoryKey(option.name) === key)?.name ?? category;
+}
+
+/**
  * Merges the built-in categories with any custom ones already in use into a
  * single, case-insensitively deduplicated list. Built-in entries win (so their
  * emoji/colour/casing is kept), custom ones get a generic tag presentation.

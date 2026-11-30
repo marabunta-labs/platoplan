@@ -122,6 +122,21 @@ export function useShoppingList() {
     [db, loadByPlanId]
   );
 
+  const addExtraItem = useCallback(
+    async (listId: string, ingredientId: string, units: number) => {
+      setError(null);
+      try {
+        const updated = await service.addExtraItem(listId, ingredientId, units);
+        setShoppingList(updated);
+        return updated;
+      } catch (e) {
+        setError(e instanceof Error ? e.message : 'Error al añadir a la lista');
+        throw e;
+      }
+    },
+    [db]
+  );
+
   const regenerate = useCallback(
     async (listId: string) => {
       setLoading(true);
@@ -168,6 +183,7 @@ export function useShoppingList() {
     generateCustom, // Exponemos la nueva función
     editQuantity,
     removeItem,
+    addExtraItem,
     regenerate,
     confirmPantryQuantity,
     loadByPlanId,

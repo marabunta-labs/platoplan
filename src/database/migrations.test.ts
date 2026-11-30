@@ -59,11 +59,11 @@ describe('migrations', () => {
       await runMigrations(mockDb);
 
       const execCalls = mockDb.execAsync.mock.calls.map((c: any[]) => c[0]);
-      expect(execCalls).toContain('PRAGMA user_version = 7;');
+      expect(execCalls).toContain('PRAGMA user_version = 8;');
     });
 
     it('should skip migrations when already at current version', async () => {
-      mockDb.getFirstAsync.mockResolvedValue({ user_version: 7 });
+      mockDb.getFirstAsync.mockResolvedValue({ user_version: 8 });
 
       await runMigrations(mockDb);
 
@@ -79,7 +79,7 @@ describe('migrations', () => {
 
       // Reset and simulate already migrated
       mockDb.execAsync.mockClear();
-      mockDb.getFirstAsync.mockResolvedValue({ user_version: 7 });
+      mockDb.getFirstAsync.mockResolvedValue({ user_version: 8 });
       await runMigrations(mockDb);
 
       // Second run should not execute any SQL
@@ -145,7 +145,7 @@ describe('migrations', () => {
       expect(hasV4).toBe(true);
 
       // Should set version to the current schema version
-      expect(execCalls).toContain('PRAGMA user_version = 7;');
+      expect(execCalls).toContain('PRAGMA user_version = 8;');
     });
 
     it('should apply v7 rebuild adding ON DELETE CASCADE to plan_assignments and shopping_list_items', async () => {
@@ -172,7 +172,7 @@ describe('migrations', () => {
       expect(mockDb.withTransactionAsync).toHaveBeenCalled();
       expect(execCalls).toContain('PRAGMA foreign_keys = OFF;');
       expect(execCalls).toContain('PRAGMA foreign_keys = ON;');
-      expect(execCalls).toContain('PRAGMA user_version = 7;');
+      expect(execCalls).toContain('PRAGMA user_version = 8;');
     });
 
     it('should skip the v7 rebuild when CASCADE is already present', async () => {
@@ -186,8 +186,24 @@ describe('migrations', () => {
       const allSql = execCalls.join('\n');
       expect(allSql).not.toContain('CREATE TABLE plan_assignments_new');
       expect(mockDb.withTransactionAsync).not.toHaveBeenCalled();
-      // Version is still advanced to 7.
-      expect(execCalls).toContain('PRAGMA user_version = 7;');
+      // Version is still advanced to the current one.
+      expect(execCalls).toContain('PRAGMA user_version = 8;');
+    });
+
+    it('should add is_extra to shopping_list_items in v8, only when missing', async () => {
+      mockDb.getFirstAsync.mockResolvedValue({ user_version: 7 });
+      mockDb.getAllAsync.mockResolvedValue([{ name: 'id' }]);
+
+      await runMigrations(mockDb);
+
+      const execCalls = mockDb.execAsync.mock.calls.map((c: any[]) => c[0]);
+      expect(execCalls.some((sql: string) => sql.includes('ALTER TABLE shopping_list_items ADD COLUMN is_extra'))).toBe(true);
+
+      mockDb.execAsync.mockClear();
+      mockDb.getAllAsync.mockResolvedValue([{ name: 'is_extra' }]);
+      await runMigrations(mockDb);
+      const secondRun = mockDb.execAsync.mock.calls.map((c: any[]) => c[0]);
+      expect(secondRun.some((sql: string) => sql.includes('ADD COLUMN is_extra'))).toBe(false);
     });
 
     it('should handle null user_version (fresh database)', async () => {

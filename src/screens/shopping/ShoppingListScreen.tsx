@@ -23,9 +23,10 @@ import { useI18n } from '../../i18n';
 import { shareText } from '../../utils/share';
 import { classifyItem, reviewStatusOf, type PantryReview } from './classifyItem';
 import { loadReviewed, saveReviewed } from './reviewedStore';
-import { categoryPresentation } from '../../constants/ingredient-categories';
+import { categoryPresentation, canonicalCategoryName } from '../../constants/ingredient-categories';
 import { exportPdf, escapeHtml } from '../../utils/exportPdf';
 import type { ShoppingStackParamList } from '../../navigation/types';
+import { AddExtraItemModal } from './AddExtraItemModal';
 
 interface ShoppingSection {
   title: string;
@@ -41,7 +42,7 @@ export function ShoppingListScreen() {
   const navigation = useNavigation();
   
   const { activePlan, loadPlan, loadPlans } = usePlanning();
-  const { shoppingList, loading, editQuantity, regenerate, loadByPlanId, generate, confirmPantryQuantity } = useShoppingList();
+  const { shoppingList, loading, editQuantity, regenerate, loadByPlanId, generate, confirmPantryQuantity, addExtraItem } = useShoppingList();
   const { recipes } = useRecipes();
 
   const [reviewedItems, setReviewedItems] = useState<Record<string, PantryReview>>({});
@@ -51,6 +52,7 @@ export function ShoppingListScreen() {
   const [sortField, setSortField] = useState<'category' | 'name'>('category');
   const [sortDirection, setSortDirection] = useState<SortDirection>('asc');
   const [exportChoiceVisible, setExportChoiceVisible] = useState(false);
+  const [addExtraVisible, setAddExtraVisible] = useState(false);
 
   // Estado local blindado para asegurar que los planes llegan al desplegable
   const [allPlans, setAllPlans] = useState<MenuPlan[]>([]);
@@ -152,8 +154,8 @@ export function ShoppingListScreen() {
       const nameA = a.ingredient?.name ?? a.ingredientId;
       const nameB = b.ingredient?.name ?? b.ingredientId;
       if (sortField === 'category') {
-        const catA = a.ingredient?.category || '';
-        const catB = b.ingredient?.category || '';
+        const catA = canonicalCategoryName(a.ingredient?.category || '');
+        const catB = canonicalCategoryName(b.ingredient?.category || '');
         if (catA !== catB) return catA.localeCompare(catB, locale) * dir;
       }
       return nameA.localeCompare(nameB, locale) * dir;
@@ -194,6 +196,13 @@ export function ShoppingListScreen() {
     await editQuantity(shoppingList.id, item.id, 0);
   }, [shoppingList, editQuantity, setReview]);
 
+  // Something extra the user wants to buy: it goes straight to "Necesito comprar".
+  const handleAddExtra = useCallback(async (ingredientId: string, units: number) => {
+    if (!shoppingList) return;
+    await addExtraItem(shoppingList.id, ingredientId, units);
+    setReview(ingredientId, 'none');
+  }, [shoppingList, addExtraItem, setReview]);
+
   const handleGenerate = useCallback(async () => {
     if (!currentPlanId || isCustomList) return;
     await generate(currentPlanId);
@@ -216,7 +225,7 @@ export function ShoppingListScreen() {
     } else {
       const grouped: Record<string, ShoppingListItem[]> = {};
       for (const item of toBuyItems) {
-        const cat = item.ingredient?.category || t('shopping.otherCategory');
+        const cat = canonicalCategoryName(item.ingredient?.category || t('shopping.otherCategory'));
         if (!grouped[cat]) grouped[cat] = [];
         grouped[cat].push(item);
       }
@@ -253,7 +262,7 @@ export function ShoppingListScreen() {
     // Group items to buy by category (same grouping as the text export).
     const grouped: Record<string, ShoppingListItem[]> = {};
     for (const item of toBuyItems) {
-      const cat = item.ingredient?.category || t('shopping.otherCategory');
+      const cat = canonicalCategoryName(item.ingredient?.category || t('shopping.otherCategory'));
       if (!grouped[cat]) grouped[cat] = [];
       grouped[cat].push(item);
     }
@@ -383,6 +392,15 @@ export function ShoppingListScreen() {
         </TouchableOpacity>
         
         <View style={[styles.headerActionsGroup, !isWideViewport && styles.headerActionsNarrow]}>
+          {shoppingList && (
+            <TouchableOpacity
+              style={[styles.headerBtn, { backgroundColor: colors.card, borderColor: colors.borderStrong }]}
+              onPress={() => setAddExtraVisible(true)}
+              accessibilityRole="button"
+            >
+              <Text style={[styles.headerBtnText, { color: colors.text }]}>{t('shopping.addExtra')}</Text>
+            </TouchableOpacity>
+          )}
           <TouchableOpacity style={[styles.headerBtn, { backgroundColor: colors.successBg, borderColor: colors.success }]} onPress={() => setExportChoiceVisible(true)}>
             <Text style={[styles.headerBtnText, { color: colors.successText }]}>{t('shopping.export')}</Text>
           </TouchableOpacity>
@@ -400,6 +418,12 @@ export function ShoppingListScreen() {
           )}
         </View>
       </View>
+
+      <AddExtraItemModal
+        visible={addExtraVisible}
+        onClose={() => setAddExtraVisible(false)}
+        onAdd={handleAddExtra}
+      />
 
       {/* Export chooser: Text or PDF */}
       <Modal visible={exportChoiceVisible} transparent animationType="fade" onRequestClose={() => setExportChoiceVisible(false)}>

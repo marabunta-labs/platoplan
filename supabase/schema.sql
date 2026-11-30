@@ -156,6 +156,7 @@ CREATE TABLE IF NOT EXISTS shopping_list_items (
   purchase_units INTEGER NOT NULL CHECK (purchase_units >= 0),
   is_manually_edited BOOLEAN NOT NULL DEFAULT false,
   is_removed BOOLEAN NOT NULL DEFAULT false,
+  is_extra BOOLEAN NOT NULL DEFAULT false,
   created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
   updated_at TIMESTAMPTZ NOT NULL DEFAULT now(),
   synced_at TIMESTAMPTZ

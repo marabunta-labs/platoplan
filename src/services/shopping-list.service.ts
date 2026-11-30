@@ -19,11 +19,15 @@ export interface IShoppingListService {
   generateCustom(customId: string, recipeCounts: Record<string, number>): Promise<ShoppingList>;
   editQuantity(listId: string, itemId: string, quantity: number): Promise<ShoppingList>;
   removeItem(listId: string, itemId: string): Promise<ShoppingList>;
+  addExtraItem(listId: string, ingredientId: string, units: number): Promise<ShoppingList>;
   getByPlanId(planId: string): Promise<ShoppingList | null>;
   regenerate(listId: string): Promise<ShoppingList>;
   confirmPantryQuantity(listId: string, ingredientId: string, availableQuantity: number): Promise<ShoppingList>;
   markPlanModified(planId: string): Promise<void>;
 }
+
+/** Placeholder plans that custom lists hang from: they have no recipes of their own. */
+const GHOST_PLAN_IDS = ['00000000-0000-0000-0000-000000000000', 'custom_list_current'];
 
 /** Intermediate aggregation result for an ingredient */
 interface AggregatedIngredient {
@@ -81,7 +85,7 @@ export class ShoppingListService implements IShoppingListService {
     // Usamos INSERT OR IGNORE para que no falle si ya lo habíamos creado antes.
     const now = new Date().toISOString();
     await this.db.runAsync(`
-      INSERT OR IGNORE INTO plans (id, period_days, start_date, servings, status, created_at, updated_at)
+      INSERT OR IGNORE INTO menu_plans (id, period_days, start_date, servings, status, created_at, updated_at)
       VALUES (?, 1, ?, 1, 'draft', ?, ?)
     `, [customId, now, now, now]);
 
@@ -153,6 +157,49 @@ export class ShoppingListService implements IShoppingListService {
     return this.regenerate(listId);
   }
 
+  /**
+   * Adds something extra to the list: an ingredient the user wants to buy that
+   * isn't (or isn't enough) in the plan's recipes. `units` are packages to buy.
+   */
+  async addExtraItem(listId: string, ingredientId: string, units: number): Promise<ShoppingList> {
+    if (!Number.isInteger(units) || units < 1 || units > 999) {
+      const error: ValidationError = {
+        type: 'validation',
+        fields: [{ field: 'quantity', message: 'Quantity must be an integer between 1 and 999' }],
+      };
+      throw error;
+    }
+
+    const list = await this.findListById(listId);
+    if (!list) {
+      throw new Error(`Shopping list not found: ${listId}`);
+    }
+    const ingredient = await this.ingredientRepo.getById(ingredientId);
+    if (!ingredient) {
+      throw new Error(`Ingredient not found: ${ingredientId}`);
+    }
+
+    const existing = list.items.find((item) => item.ingredientId === ingredientId);
+    if (existing?.isRemoved) {
+      await this.shoppingListRepo.restoreItem(existing.id, units);
+    } else if (existing) {
+      await this.shoppingListRepo.editQuantity(existing.id, Math.min(999, existing.purchaseUnits + units));
+    } else {
+      const packageSize = ingredient.purchaseFormat?.quantity ?? 0;
+      const total = packageSize > 0 ? units * packageSize : units;
+      await this.shoppingListRepo.addExtraItem(listId, {
+        ingredientId,
+        totalQuantityNeeded: total,
+        pantryQuantityDeducted: 0,
+        netQuantity: total,
+        purchaseUnits: units,
+      });
+    }
+
+    const updated = await this.findListById(listId);
+    return this.hydrateIngredients(updated!);
+  }
+
   async getByPlanId(planId: string): Promise<ShoppingList | null> {
     const list = await this.shoppingListRepo.getByPlanId(planId);
     return list ? this.hydrateIngredients(list) : null;
@@ -169,7 +216,7 @@ export class ShoppingListService implements IShoppingListService {
 
     // LÓGICA INTELIGENTE: Si el plan existe pero no tiene asignaciones (es el fantasma), 
     // reconstruimos desde la lista para que funcione correctamente la regeneración
-    if (!plan || (plan.id === '00000000-0000-0000-0000-000000000000' && plan.assignments.length === 0)) {
+    if (!plan || (GHOST_PLAN_IDS.includes(plan.id) && plan.assignments.length === 0)) {
       aggregated = existingList.items.map((item) => ({
         ingredientId: item.ingredientId,
         totalQuantityNeeded: item.totalQuantityNeeded,
@@ -179,6 +226,13 @@ export class ShoppingListService implements IShoppingListService {
         plan.assignments.map((a) => a.recipeId),
         plan.servings
       );
+      // Items added by hand are not in any recipe, so they must be carried over explicitly.
+      const planIngredients = new Set(aggregated.map((a) => a.ingredientId));
+      for (const item of existingList.items) {
+        if (item.isExtra && !planIngredients.has(item.ingredientId)) {
+          aggregated.push({ ingredientId: item.ingredientId, totalQuantityNeeded: item.totalQuantityNeeded });
+        }
+      }
     }
 
     const items = await this.calculateShoppingItems(aggregated);

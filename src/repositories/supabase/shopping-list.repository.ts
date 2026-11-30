@@ -39,6 +39,7 @@ interface ShoppingListItemRow {
   purchase_units: number;
   is_manually_edited: boolean;
   is_removed: boolean;
+  is_extra: boolean;
   created_at: string;
   updated_at: string;
   synced_at: string | null;
@@ -65,6 +66,7 @@ function mapRowToItem(row: ShoppingListItemRow): ShoppingListItem {
     purchaseUnits: row.purchase_units,
     isManuallyEdited: row.is_manually_edited,
     isRemoved: row.is_removed,
+    isExtra: row.is_extra,
   };
 }
 
@@ -154,6 +156,7 @@ export class SupabaseShoppingListRepository
         purchase_units: item.purchaseUnits,
         is_manually_edited: false,
         is_removed: false,
+        is_extra: item.isExtra ?? false,
         created_at: now,
         updated_at: now,
         synced_at: now,
@@ -228,6 +231,7 @@ export class SupabaseShoppingListRepository
           purchase_units: item.purchaseUnits,
           is_manually_edited: false,
           is_removed: false,
+          is_extra: item.isExtra ?? false,
           created_at: now,
           updated_at: now,
           synced_at: now,

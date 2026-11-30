@@ -419,6 +419,7 @@ export class MigrationService {
           purchase_units: row.purchase_units,
           is_manually_edited: Boolean(row.is_manually_edited),
           is_removed: Boolean(row.is_removed),
+          is_extra: Boolean(row.is_extra),
           created_at: row.created_at ?? now,
           updated_at: row.updated_at ?? now,
           synced_at: now,

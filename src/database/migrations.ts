@@ -3,7 +3,7 @@ import * as SQLite from 'expo-sqlite';
 /**
  * Schema version. Increment when adding new migrations.
  */
-const CURRENT_VERSION = 7;
+const CURRENT_VERSION = 8;
 
 /**
  * Runs all pending migrations. Idempotent — safe to call on every app launch.
@@ -40,6 +40,9 @@ export async function runMigrations(db: SQLite.SQLiteDatabase): Promise<void> {
   }
   if (currentVersion < 7) {
     await applyMigrationV7(db);
+  }
+  if (currentVersion < 8) {
+    await applyMigrationV8(db);
   }
 
   // Set the new version
@@ -362,4 +365,14 @@ async function applyMigrationV7(db: SQLite.SQLiteDatabase): Promise<void> {
     // Re-enable foreign key enforcement regardless of outcome.
     await db.execAsync('PRAGMA foreign_keys = ON;');
   }
+}
+
+/**
+ * Migration v8: marks shopping list items the user added by hand, so they
+ * survive regenerating the list.
+ */
+async function applyMigrationV8(db: SQLite.SQLiteDatabase): Promise<void> {
+  const columns = await db.getAllAsync<{ name: string }>(`PRAGMA table_info(shopping_list_items);`);
+  if (columns.some((c) => c.name === 'is_extra')) return;
+  await db.execAsync('ALTER TABLE shopping_list_items ADD COLUMN is_extra INTEGER NOT NULL DEFAULT 0;');
 }

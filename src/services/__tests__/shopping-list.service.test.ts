@@ -26,6 +26,8 @@ const mockShoppingListRepo = {
   markStale: vi.fn(),
   editQuantity: vi.fn(),
   removeItem: vi.fn(),
+  addExtraItem: vi.fn(),
+  restoreItem: vi.fn(),
 };
 
 const mockPantryRepo = {
@@ -53,6 +55,8 @@ vi.mock('../../repositories/shopping-list.repository', () => ({
     markStale = mockShoppingListRepo.markStale;
     editQuantity = mockShoppingListRepo.editQuantity;
     removeItem = mockShoppingListRepo.removeItem;
+    addExtraItem = mockShoppingListRepo.addExtraItem;
+    restoreItem = mockShoppingListRepo.restoreItem;
   },
 }));
 
@@ -785,6 +789,70 @@ describe('ShoppingListService', () => {
     });
   });
 
+  describe('addExtraItem', () => {
+    const listWith = (items: Partial<ShoppingList['items'][number]>[]): ShoppingList => ({
+      id: 'list-1',
+      planId: 'plan-1',
+      generatedAt: new Date(),
+      isStale: false,
+      items: items.map((i, n) => ({
+        id: `item-${n}`,
+        listId: 'list-1',
+        ingredientId: 'ing-1',
+        totalQuantityNeeded: 0,
+        pantryQuantityDeducted: 0,
+        netQuantity: 0,
+        purchaseUnits: 0,
+        isManuallyEdited: false,
+        isRemoved: false,
+        isExtra: false,
+        ...i,
+      })),
+    });
+
+    beforeEach(() => {
+      mockDb.getFirstAsync.mockResolvedValue({ plan_id: 'plan-1' });
+      mockIngredientRepo.getById.mockResolvedValue(
+        makeIngredient({ id: 'ing-1', name: 'Huevos', purchaseFormat: { description: 'docena', quantity: 12 } })
+      );
+    });
+
+    it('adds a new manual item sized by the package format', async () => {
+      mockShoppingListRepo.getByPlanId.mockResolvedValue(listWith([]));
+
+      await service.addExtraItem('list-1', 'ing-1', 2);
+
+      expect(mockShoppingListRepo.addExtraItem).toHaveBeenCalledWith('list-1', {
+        ingredientId: 'ing-1',
+        totalQuantityNeeded: 24,
+        pantryQuantityDeducted: 0,
+        netQuantity: 24,
+        purchaseUnits: 2,
+      });
+    });
+
+    it('adds to the amount of an ingredient already on the list', async () => {
+      mockShoppingListRepo.getByPlanId.mockResolvedValue(listWith([{ purchaseUnits: 1 }]));
+
+      await service.addExtraItem('list-1', 'ing-1', 2);
+
+      expect(mockShoppingListRepo.editQuantity).toHaveBeenCalledWith('item-0', 3);
+      expect(mockShoppingListRepo.addExtraItem).not.toHaveBeenCalled();
+    });
+
+    it('restores an item the user had removed', async () => {
+      mockShoppingListRepo.getByPlanId.mockResolvedValue(listWith([{ purchaseUnits: 0, isRemoved: true }]));
+
+      await service.addExtraItem('list-1', 'ing-1', 2);
+
+      expect(mockShoppingListRepo.restoreItem).toHaveBeenCalledWith('item-0', 2);
+    });
+
+    it.each([0, -1, 1.5, 1000])('rejects invalid quantity %s', async (units) => {
+      await expect(service.addExtraItem('list-1', 'ing-1', units)).rejects.toMatchObject({ type: 'validation' });
+    });
+  });
+
   describe('getByPlanId', () => {
     it('should return shopping list when it exists', async () => {
       const list: ShoppingList = {
@@ -916,6 +984,47 @@ describe('ShoppingListService', () => {
           purchaseUnits: 2, // ceil(300 / 250)
         }),
       ]);
+    });
+  });
+
+  describe('regenerate with extra items', () => {
+    it('keeps items added by hand that no recipe needs', async () => {
+      mockDb.getFirstAsync.mockResolvedValue({ plan_id: 'plan-1' });
+      mockShoppingListRepo.getByPlanId.mockResolvedValue({
+        id: 'list-1',
+        planId: 'plan-1',
+        generatedAt: new Date(),
+        isStale: true,
+        items: [
+          {
+            id: 'item-1', listId: 'list-1', ingredientId: 'extra-1', totalQuantityNeeded: 24,
+            pantryQuantityDeducted: 0, netQuantity: 24, purchaseUnits: 2,
+            isManuallyEdited: true, isRemoved: false, isExtra: true,
+          },
+          {
+            id: 'item-2', listId: 'list-1', ingredientId: 'old-recipe-ing', totalQuantityNeeded: 100,
+            pantryQuantityDeducted: 0, netQuantity: 100, purchaseUnits: 1,
+            isManuallyEdited: false, isRemoved: false, isExtra: false,
+          },
+        ],
+      });
+      vi.mocked(planRepository.getPlanById).mockResolvedValue(makePlan('plan-1', ['recipe-1']));
+      vi.mocked(recipeRepository.getById).mockResolvedValue(
+        makeRecipe('recipe-1', 'Sopa', [{ ingredientId: 'ing-1', quantity: 200 }])
+      );
+      mockPantryRepo.getByIngredientId.mockResolvedValue(null);
+      mockIngredientRepo.getById.mockImplementation(async (id: string) =>
+        makeIngredient({ id, name: id, purchaseFormat: { description: 'docena', quantity: 12 } })
+      );
+      mockShoppingListRepo.update.mockResolvedValue({
+        id: 'list-1', planId: 'plan-1', items: [], generatedAt: new Date(), isStale: false,
+      });
+
+      await service.regenerate('list-1');
+
+      const ids = mockShoppingListRepo.update.mock.calls[0][1].map((i: { ingredientId: string }) => i.ingredientId);
+      expect(ids).toEqual(expect.arrayContaining(['ing-1', 'extra-1']));
+      expect(ids).not.toContain('old-recipe-ing');
     });
   });
 

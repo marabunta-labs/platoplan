@@ -120,4 +120,6 @@ export interface ShoppingListItem {
   purchaseUnits: number;
   isManuallyEdited: boolean;
   isRemoved: boolean;
+  /** Added by the user by hand, not derived from the plan's recipes. */
+  isExtra: boolean;
 }

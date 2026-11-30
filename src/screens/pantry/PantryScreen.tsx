@@ -32,7 +32,7 @@ import type { PantryEntry, Ingredient, Recipe } from '../../models/types';
 import type { PantryStackParamList } from '../../navigation/types';
 import { usePantry, useIngredients } from '../../hooks';
 import { useI18n } from '../../i18n';
-import { categoryPresentation } from '../../constants/ingredient-categories';
+import { categoryPresentation, canonicalCategoryName } from '../../constants/ingredient-categories';
 import { useTheme } from '../../context/ThemeContext';
 import type { ThemeColors } from '../../constants/theme';
 
@@ -128,7 +128,7 @@ export function PantryScreen() {
   const pantrySections = useMemo(() => {
     const groups = new Map<string, typeof catalogueRows>();
     for (const row of catalogueRows) {
-      const category = (row.ingredient.categories?.[0] ?? row.ingredient.category) || 'Otros';
+      const category = canonicalCategoryName((row.ingredient.categories?.[0] ?? row.ingredient.category) || 'Otros');
       groups.set(category, [...(groups.get(category) ?? []), row]);
     }
     return [...groups.entries()].map(([title, data]) => ({ title, data }));

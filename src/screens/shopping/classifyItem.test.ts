@@ -18,8 +18,9 @@ describe('classifyItem', () => {
     expect(classifyItem('unknown', 3)).toBe('pending');
   });
 
-  it('sends "I don\'t have it" to buy', () => {
-    expect(classifyItem('none', 0)).toBe('buy');
+  it('sends "I don\'t have it" to buy only when there is something to buy', () => {
+    expect(classifyItem('none', 2)).toBe('buy');
+    expect(classifyItem('none', 0)).toBe('done');
   });
 
   it('sends confirmed items to done only when nothing is left to buy', () => {

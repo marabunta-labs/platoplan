@@ -19,6 +19,7 @@ export function reviewStatusOf(
 
 export function classifyItem(status: ReviewStatus, purchaseUnits: number): ItemSection {
   if (status === 'unknown') return 'pending';
-  if (status === 'none' || purchaseUnits > 0) return 'buy';
-  return 'done';
+  // Nothing to buy means done, even if the user said they don't have it
+  // (e.g. they set the amount to buy to 0).
+  return purchaseUnits > 0 ? 'buy' : 'done';
 }

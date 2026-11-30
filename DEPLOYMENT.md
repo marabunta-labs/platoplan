@@ -57,10 +57,14 @@ El prefijo `EXPO_PUBLIC_` es obligatorio para que Expo las incruste en el bundle
 
 ## 4. Configuración de build (ya incluida)
 
-- `vercel.json` fija el build y el redireccionamiento SPA:
+- `vercel.json` fija el build, la carpeta de salida y las URLs limpias:
   - `buildCommand`: `expo export -p web`
   - `outputDirectory`: `dist`
-  - `rewrites`: todas las rutas → `/` (necesario para una SPA).
+  - `cleanUrls`: `/privacidad.html` se sirve como `/privacidad`.
+  - No hay reescritura global a `/`: la app solo usa la ruta `/` (React Navigation
+    sin `linking`; el login con Google vuelve a `window.location.origin`), así que
+    las rutas inexistentes devuelven un 404 real con `public/404.html`. Si algún día
+    añades rutas propias (Expo Router o `linking`), añade un `rewrites` para ellas.
 - `package.json` incluye el script `build:web` (`expo export -p web`).
 
 Si despliegas por Git, Vercel detectará `vercel.json` automáticamente. Si usas el CLI:
@@ -73,18 +77,24 @@ vercel --prod # a producción
 
 ## 5. SEO y favicon
 
-- El `<head>` (título, descripción, Open Graph, Twitter, favicon, `theme-color`,
-  `lang="es"`) está en `public/index.html`, que Expo usa como plantilla del SPA.
-- `public/favicon.png` y `public/og-image.png` se copian a `dist/` en el export.
-- `public/robots.txt` y `public/sitemap.xml` también se sirven en la raíz.
+- El `<head>` (título, descripción única, canonical, Open Graph, Twitter, JSON-LD,
+  favicon, `theme-color`, `lang="es"`) está en `public/index.html`, que Expo usa como
+  plantilla del SPA. No definas `web.description` ni `web.themeColor` en `app.json`:
+  Expo los inyecta además de los de la plantilla y se duplican.
+- `public/favicon.png` y `public/og-image.png` (1200×630) se copian a `dist/` en el export.
+- `public/robots.txt`, `public/sitemap.xml`, `public/privacidad.html` y `public/404.html`
+  también se sirven en la raíz.
+- Analítica: `public/consent-ga.js` (banner de cookies + GA4 solo tras aceptar). Para
+  activarla pon el ID en `data-ga-id` del `<script>` de `public/index.html` y de
+  `public/privacidad.html`; vacío = inactivo.
 
 > **Nota sobre SEO:** al ser una SPA con render en cliente (`web.output: "single"`),
-> el HTML inicial contiene las meta tags pero no el contenido de la app. Google
-> ejecuta JavaScript y puede indexarla, pero para un SEO fuerte de contenido haría
-> falta render estático/servidor (requiere migrar a Expo Router). Las meta tags,
-> Open Graph y favicon sí funcionan para compartir enlaces y para la pestaña del
-> navegador. Recuerda cambiar el dominio de ejemplo `platoplan.vercel.app` en
-> `public/robots.txt` y `public/sitemap.xml` por tu dominio real.
+> el HTML inicial contiene las meta tags y un texto estático en español dentro de
+> `#root` (qué es, cómo funciona, preguntas frecuentes) que React sustituye al
+> montar la app. Mantenlo alineado con las funciones reales. Para un SEO fuerte de
+> contenido por páginas haría falta render estático/servidor (requiere migrar a Expo
+> Router). Las meta tags, Open Graph y favicon sirven para compartir enlaces y para la
+> pestaña del navegador.
 
 ## 6. Probar el build en local
 

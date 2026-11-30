@@ -8,6 +8,7 @@
     <!-- Primary meta tags -->
     <title>PlatoPlan · Planificador de comidas y lista de la compra</title>
     <meta name="description" content="PlatoPlan es un planificador de menús semanal: organiza tus comidas y cenas, gestiona tu despensa y genera automáticamente la lista de la compra por paquetes." />
+    <link rel="canonical" href="https://plato-plan.vercel.app/" />
     <meta name="keywords" content="planificador de comidas, menú semanal, lista de la compra, despensa, recetas, meal planner" />
     <meta name="author" content="Marabunta Labs" />
     <meta name="theme-color" content="#007AFF" />
@@ -19,16 +20,49 @@
     <!-- Open Graph / Facebook -->
     <meta property="og:type" content="website" />
     <meta property="og:site_name" content="PlatoPlan" />
+    <meta property="og:url" content="https://plato-plan.vercel.app/" />
     <meta property="og:title" content="PlatoPlan · Planificador de comidas y lista de la compra" />
     <meta property="og:description" content="Organiza tus menús semanales, controla tu despensa y genera la lista de la compra automáticamente." />
-    <meta property="og:image" content="/og-image.png" />
+    <meta property="og:image" content="https://plato-plan.vercel.app/og-image.png" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta property="og:image:alt" content="PlatoPlan: planifica tu menú semanal y genera la lista de la compra" />
     <meta property="og:locale" content="es_ES" />
 
     <!-- Twitter -->
     <meta name="twitter:card" content="summary_large_image" />
     <meta name="twitter:title" content="PlatoPlan · Planificador de comidas" />
     <meta name="twitter:description" content="Organiza tus menús semanales, controla tu despensa y genera la lista de la compra automáticamente." />
-    <meta name="twitter:image" content="/og-image.png" />
+    <meta name="twitter:image" content="https://plato-plan.vercel.app/og-image.png" />
+    <meta name="twitter:image:alt" content="PlatoPlan: planifica tu menú semanal y genera la lista de la compra" />
+
+    <!-- Structured data -->
+    <script type="application/ld+json">
+    {
+      "@context": "https://schema.org",
+      "@graph": [
+        {
+          "@type": "WebApplication",
+          "@id": "https://plato-plan.vercel.app/#app",
+          "name": "PlatoPlan",
+          "url": "https://plato-plan.vercel.app/",
+          "description": "Planificador de menús semanal gratuito: organiza tus comidas y cenas, gestiona tu despensa y genera la lista de la compra por paquetes.",
+          "applicationCategory": "LifestyleApplication",
+          "operatingSystem": "Web",
+          "inLanguage": "es",
+          "isAccessibleForFree": true,
+          "offers": { "@type": "Offer", "price": "0", "priceCurrency": "EUR" },
+          "author": { "@type": "Organization", "name": "Marabunta Labs", "url": "https://marabunta-labs.vercel.app" },
+          "publisher": { "@type": "Organization", "name": "Marabunta Labs", "url": "https://marabunta-labs.vercel.app" }
+        },
+        {
+          "@type": "WebSite",
+          "name": "PlatoPlan",
+          "url": "https://plato-plan.vercel.app/"
+        }
+      ]
+    }
+    </script>
 
     <style id="expo-reset">
       /* These styles make the body full-height */
@@ -38,11 +72,86 @@
       /* These styles make the root element full-height */
       #root { display: flex; height: 100%; flex: 1; }
     </style>
+    <style id="seo-fallback-css">
+      /* Static content shown to crawlers, visitors without JavaScript and while the bundle loads.
+         It scrolls on its own because the body does not; React replaces it when the app mounts. */
+      body { margin: 0; }
+      #seo-fallback { flex: 1 1 auto; min-width: 0; height: 100%; overflow-y: auto; -webkit-overflow-scrolling: touch; box-sizing: border-box; padding: 24px 16px 40px; background: #FFFFFF; color: #1A1A1A; font: 16px/1.6 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; }
+      #seo-fallback .sf-wrap { max-width: 720px; margin: 0 auto; }
+      #seo-fallback h1 { margin: 0 0 16px; font-size: 1.75rem; line-height: 1.2; }
+      #seo-fallback h2 { margin: 32px 0 8px; font-size: 1.3rem; line-height: 1.3; }
+      #seo-fallback h3 { margin: 20px 0 4px; font-size: 1.05rem; line-height: 1.4; }
+      #seo-fallback p { margin: 0 0 12px; }
+      #seo-fallback ol, #seo-fallback ul { margin: 0 0 12px; padding-left: 1.4rem; }
+      #seo-fallback li { margin-bottom: 8px; }
+      #seo-fallback .sf-lead { font-size: 1.1rem; }
+      #seo-fallback .sf-notice { padding: 10px 14px; border-radius: 8px; background: #E3F2FD; color: #1565C0; font-weight: 600; }
+      #seo-fallback a { color: #1565C0; }
+      #seo-fallback .sf-footer { display: flex; flex-wrap: wrap; gap: 8px 20px; margin-top: 40px; padding-top: 16px; border-top: 1px solid #E0E0E0; font-size: 0.9rem; }
+      @media (prefers-color-scheme: dark) {
+        #seo-fallback { background: #121417; color: #F5F7FA; }
+        #seo-fallback .sf-notice { background: #1E2A3A; color: #8FC0FF; }
+        #seo-fallback a { color: #8FC0FF; }
+        #seo-fallback .sf-footer { border-top-color: #2C313A; }
+      }
+    </style>
   </head>
   <body>
-    <!-- Use static rendering with Expo Router to support running without JavaScript. -->
-    <noscript>PlatoPlan necesita JavaScript para funcionar. Actívalo en tu navegador.</noscript>
     <!-- The root element for your Expo app. -->
-    <div id="root"></div>
+    <div id="root">
+      <div id="seo-fallback">
+        <div class="sf-wrap">
+          <main>
+            <h1>PlatoPlan: planificador de menús semanal y lista de la compra</h1>
+            <p class="sf-lead">PlatoPlan es una aplicación web gratuita para organizar las comidas y cenas de la semana, llevar el control de tu despensa y generar la lista de la compra de forma automática, calculada por paquetes y agrupada por categorías. Funciona en el navegador, tanto en el móvil como en el ordenador, y puedes probarla sin crear una cuenta.</p>
+            <noscript><p class="sf-notice">PlatoPlan necesita JavaScript para funcionar. Actívalo en tu navegador.</p></noscript>
+
+            <h2>Qué es PlatoPlan</h2>
+            <p>PlatoPlan es un planificador de menús para el día a día. Guardas tus recetas, indicas para cuántas personas cocinas y durante cuántos días quieres planificar (hasta 30), y la aplicación reparte las recetas por el calendario. Después convierte el menú en una lista de la compra que tiene en cuenta lo que ya tienes en casa, para que compres solo lo que te falta.</p>
+
+            <h2>Cómo funciona</h2>
+            <ol>
+              <li><strong>Guarda tus recetas.</strong> Añade los ingredientes con su cantidad, el tipo de comida (comida, cena o ambas), el tiempo de preparación (rápido o elaborado) y el número de personas.</li>
+              <li><strong>Apunta tu despensa.</strong> Indica lo que tienes en casa y consulta qué recetas puedes preparar ya, o casi, con al menos el 70 % de los ingredientes.</li>
+              <li><strong>Crea un menú.</strong> Un asistente paso a paso te pregunta las fechas, el número de comensales, los días en los que no cocinas y los días en los que puedes preparar platos elaborados. Después eliges las recetas para cada comida y cena.</li>
+              <li><strong>Ajusta el calendario.</strong> PlatoPlan reparte las recetas evitando repetir la misma receta, los mismos ingredientes o la misma categoría en comidas seguidas. Puedes arrastrar platos para moverlos, cambiar una receta, añadir notas por día o por comida, deshacer cambios y recalcular el reparto.</li>
+              <li><strong>Genera la lista de la compra.</strong> Para cada ingrediente ves cuánto necesitas, cuánto tienes ya y cuántos paquetes comprar, y puedes ir marcando lo que has revisado. El menú y la lista se exportan en PDF o como texto.</li>
+            </ol>
+
+            <h2>Qué puedes hacer con PlatoPlan</h2>
+            <ul>
+              <li>Gestionar tus recetas con ingredientes, cantidades y raciones, y buscarlas por nombre.</li>
+              <li>Mantener un catálogo de ingredientes con su formato de compra (por ejemplo, un brik de 1 litro) y sus categorías.</li>
+              <li>Llevar el control de la despensa y recibir sugerencias de qué cocinar con lo que tienes.</li>
+              <li>Planificar menús de hasta 30 días y guardarlos en un historial para retomarlos cuando quieras.</li>
+              <li>Crear una lista a medida a partir de recetas sueltas, sin planificar un calendario, y añadir extras a la lista.</li>
+              <li>Usar la aplicación en español o en inglés, con modo claro y modo oscuro.</li>
+            </ul>
+
+            <h2>Tus datos y tu privacidad</h2>
+            <p>Puedes usar PlatoPlan como invitado: tus recetas, tu despensa y tus menús se guardan solo en tu dispositivo. Si creas una cuenta con correo y contraseña, o con Google, tus datos se sincronizan en la nube para que puedas recuperarlos en otro dispositivo. Los detalles están en la <a href="/privacidad">política de privacidad y cookies</a>.</p>
+
+            <h2>Preguntas frecuentes</h2>
+            <h3>¿PlatoPlan es gratis?</h3>
+            <p>Sí. Puedes usarlo sin coste y sin necesidad de registrarte.</p>
+            <h3>¿Necesito crear una cuenta?</h3>
+            <p>No. Con la opción «Continuar sin cuenta» puedes usar toda la aplicación y tus datos se guardan en tu dispositivo. Con una cuenta, además, se sincronizan con la nube.</p>
+            <h3>¿Cómo calcula la lista de la compra?</h3>
+            <p>PlatoPlan suma la cantidad de cada ingrediente de las recetas del menú según el número de personas, descuenta lo que tienes en la despensa y lo convierte en paquetes según el formato de compra de cada ingrediente. Las cantidades son orientativas: revísalas antes de comprar.</p>
+            <h3>¿Puedo imprimir o compartir el menú y la lista?</h3>
+            <p>Sí. El menú y la lista de la compra se pueden exportar en PDF, con el diálogo de impresión de tu navegador, o como texto para compartirlos.</p>
+            <h3>¿Funciona en el móvil?</h3>
+            <p>Sí, está pensada primero para el móvil: en pantallas pequeñas usa pestañas inferiores (Recetas, Despensa, Planificar y Compra) y en pantallas grandes un menú lateral.</p>
+            <h3>¿Ofrece asesoramiento nutricional?</h3>
+            <p>No. Las recetas, las cantidades y las sugerencias son orientativas y PlatoPlan no ofrece asesoramiento nutricional ni médico. Revisa siempre los alérgenos y los ingredientes antes de cocinar o comprar.</p>
+          </main>
+          <footer class="sf-footer">
+            <a href="/privacidad">Política de privacidad y cookies</a>
+            <a href="https://marabunta-labs.vercel.app">Hecho por Marabunta Labs</a>
+          </footer>
+        </div>
+      </div>
+    </div>
+    <script src="/consent-ga.js" defer data-ga-id="" data-privacy="/privacidad"></script>
   </body>
 </html>

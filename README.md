@@ -160,8 +160,25 @@ the full guide. In short:
 npm run build:web   # expo export -p web  →  dist/
 ```
 
-`vercel.json` is already configured (build command, output directory and SPA
-rewrites). Set the `EXPO_PUBLIC_SUPABASE_*` variables in the Vercel dashboard.
+`vercel.json` is already configured (build command, output directory and clean
+URLs). The app only ever uses the `/` URL, so there is no catch-all rewrite:
+unknown paths get a real 404 (`public/404.html`). Set the `EXPO_PUBLIC_SUPABASE_*`
+variables in the Vercel dashboard.
+
+### SEO and analytics (web)
+
+`public/index.html` is the page template: it holds the title, description,
+canonical URL, Open Graph/Twitter tags and JSON-LD, plus static Spanish content
+inside `#root` for crawlers and visitors without JavaScript (React replaces it
+when the app mounts, so keep it in line with the real features). The privacy and
+cookies policy lives in `public/privacidad.html` (served at `/privacidad`), next
+to `robots.txt` and `sitemap.xml`.
+
+Google Analytics 4 is off until you set the measurement ID in the
+`data-ga-id` attribute of the `<script src="/consent-ga.js">` tag, in both
+`public/index.html` and `public/privacidad.html` (for example
+`data-ga-id="G-XXXXXXXXXX"`). With an empty value the script does nothing. When
+set, GA4 only loads after the visitor accepts the cookie banner.
 
 ---
 
@@ -181,7 +198,7 @@ src/
   constants/      Theme palettes, ingredient categories, typography
   models/         Domain types
 supabase/         Production SQL migrations (schema + RLS)
-public/           Web static assets (favicon, robots.txt, sitemap.xml, index.html)
+public/           Web static assets (index.html template, privacidad.html, 404.html, consent-ga.js, favicon, og-image, robots.txt, sitemap.xml)
 e2e/              Playwright demo walkthrough
 ```
 

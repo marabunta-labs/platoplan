@@ -24,8 +24,6 @@
       "output": "single",
       "name": "PlatoPlan",
       "shortName": "PlatoPlan",
-      "description": "Planificador de menús semanal: organiza comidas, gestiona tu despensa y genera la lista de la compra.",
-      "themeColor": "#007AFF",
       "backgroundColor": "#FFFFFF",
       "lang": "es"
     },

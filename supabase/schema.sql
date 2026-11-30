@@ -162,6 +162,10 @@ CREATE TABLE IF NOT EXISTS shopping_list_items (
   synced_at TIMESTAMPTZ
 );
 
+-- Items the user added by hand (not derived from recipes). Added after the table's first
+-- release, so existing databases get the column here.
+ALTER TABLE shopping_list_items ADD COLUMN IF NOT EXISTS is_extra BOOLEAN NOT NULL DEFAULT false;
+
 -- ============================================================================
 -- INDEXES
 -- ============================================================================

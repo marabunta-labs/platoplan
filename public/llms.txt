@@ -1,0 +1,12 @@
+# PlatoPlan
+
+> PlatoPlan es un planificador de menús semanal: organiza tus comidas y cenas, gestiona tu despensa y genera automáticamente la lista de la compra por paquetes.
+
+## Pages
+- [PlatoPlan · Planificador de comidas y lista de la compra](https://plato-plan.vercel.app/): PlatoPlan es un planificador de menús semanal: organiza tus comidas y cenas, gestiona tu despensa y genera automáticamente la lista de la compra por paquetes.
+
+## About
+- [Marabunta Labs](https://marabunta-labs.vercel.app/): the lab that builds PlatoPlan and other free tools.
+
+## Optional
+- [Política de privacidad y cookies](https://plato-plan.vercel.app/privacidad): Política de privacidad y cookies de PlatoPlan: qué datos se guardan en tu dispositivo y en la nube, cómo se usa Google Analytics y cómo ejercer tus derechos.

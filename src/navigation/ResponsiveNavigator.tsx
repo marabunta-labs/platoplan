@@ -8,7 +8,7 @@
  */
 
 import React from 'react';
-import { View, Text, TouchableOpacity, StyleSheet, useWindowDimensions, Linking } from 'react-native';
+import { View, Text, TouchableOpacity, StyleSheet, useWindowDimensions, Linking, Platform } from 'react-native';
 
 import { AppNavigator } from './AppNavigator';
 import { SidebarNavigator } from './SidebarNavigator';
@@ -24,6 +24,16 @@ import { useI18n } from '../i18n';
 export const DESKTOP_BREAKPOINT = 768;
 
 const GITHUB_URL = 'https://github.com/marabunta-labs';
+const KOFI_URL = 'https://ko-fi.com/marabunta';
+// En web, react-native-web pinta un <a> real con href/target/rel; en nativo se abre con Linking.
+const kofiWebLink = Platform.OS === 'web'
+  ? ({ href: KOFI_URL, hrefAttrs: { target: '_blank', rel: 'noopener noreferrer' } } as object)
+  : {};
+function onKofiPress() {
+  const gtag = (globalThis as { gtag?: (...args: unknown[]) => void }).gtag;
+  if (typeof gtag === 'function') gtag('event', 'kofi_click', { project: 'platoplan', link_url: KOFI_URL });
+  if (Platform.OS !== 'web') Linking.openURL(KOFI_URL);
+}
 
 export function ResponsiveNavigator() {
   const { width } = useWindowDimensions();
@@ -69,6 +79,15 @@ export function ResponsiveNavigator() {
         <TouchableOpacity onPress={() => Linking.openURL(GITHUB_URL)} accessibilityRole="link" accessibilityLabel={t('footer.builtBy')}>
           <Text style={[styles.footerLink, { color: colors.accent }]}>{t('footer.builtBy')}</Text>
         </TouchableOpacity>
+        <Text
+          {...kofiWebLink}
+          accessibilityRole="link"
+          accessibilityLabel={t('footer.kofiLabel')}
+          onPress={onKofiPress}
+          style={[styles.footerLink, { color: colors.accent }]}
+        >
+          {t('footer.kofi')}
+        </Text>
       </View>
 
       <TermsModal visible={termsVisible} onClose={() => setTermsVisible(false)} />

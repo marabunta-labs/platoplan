@@ -403,6 +403,8 @@ export const en: TranslationKeys = {
   footer: {
     builtBy: 'Built by Marabunta Labs',
     copyright: '© {year} PlatoPlan',
+    kofi: '☕ Buy me a coffee',
+    kofiLabel: 'Support this project with a tip on Ko-fi',
   },
   theme: {
     toggleToDark: 'Dark mode',

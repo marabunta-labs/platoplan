@@ -402,6 +402,8 @@ export const es = {
   footer: {
     builtBy: 'Hecho por Marabunta Labs',
     copyright: '© {year} PlatoPlan',
+    kofi: '☕ Invítame a un café',
+    kofiLabel: 'Apoya este proyecto con una propina en Ko-fi',
   },
   theme: {
     toggleToDark: 'Modo oscuro',
